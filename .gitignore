@@ -22,3 +22,28 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Netlify folder
+.netlify
+
+# Agent and temporary scripts/logs from deployment
+.agent/
+temp_verify/
+dist-deploy.zip
+*.txt
+*.json
+!package.json
+!package-lock.json
+!tsconfig*.json
+!netlify_sites*.json # if we ever wanted them, but let's ignore all except config
+!vite.config.ts
+# ignore netlify API files specifically if the wildcard json catches too much
+netlify*.json
+last-deploy-response.json
+v3_site.json
+
+# If we want to keep specific logs we can, but otherwise ignore all txts
+build*.txt
+deploy*.txt
+tsc*.txt
+site*.txt

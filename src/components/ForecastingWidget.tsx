@@ -1,6 +1,5 @@
-import React from 'react';
 import { useInventoryStore } from '../store/inventoryStore';
-import { TrendingDown, Calendar, AlertCircle, ShoppingCart } from 'lucide-react';
+import { TrendingDown, ShoppingCart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function ForecastingWidget() {

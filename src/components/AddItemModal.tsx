@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { X, Save } from 'lucide-react';
 import { useInventoryStore } from '../store/inventoryStore';
 import type { InventoryItemInput } from '../types/inventory';
-import { X, Save } from 'lucide-react';
+import { ImageUpload } from './ImageUpload';
 
 interface AddItemModalProps {
     onClose: () => void;
@@ -44,8 +45,8 @@ export function AddItemModal({ onClose }: AddItemModalProps) {
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 sm:p-4">
+            <div className="bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-xl shadow-2xl max-w-2xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
                 {/* Header */}
                 <div className="sticky top-0 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between">
                     <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Add New Item</h2>
@@ -243,6 +244,15 @@ export function AddItemModal({ onClose }: AddItemModalProps) {
                                     rows={3}
                                     className="w-full px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none"
                                     placeholder="Additional notes or comments..."
+                                />
+                            </div>
+
+                            {/* Image Upload */}
+                            <div className="md:col-span-2">
+                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Item Image</label>
+                                <ImageUpload
+                                    value={formData.imageUrl || ''}
+                                    onChange={(url) => handleChange('imageUrl', url)}
                                 />
                             </div>
                         </div>

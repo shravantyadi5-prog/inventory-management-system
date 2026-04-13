@@ -37,6 +37,8 @@ interface AuthState {
     addUser: (user: Omit<User, 'id' | 'joinedAt' | 'avatar' | 'workspaceId'>) => void;
     removeUser: (id: string) => void;
     updateUserRole: (id: string, role: UserRole) => void;
+    updateUser: (id: string, updates: Partial<Pick<User, 'name' | 'email'>>) => void;
+    updateWorkspace: (id: string, updates: Partial<Pick<Workspace, 'name'>>) => void;
 
     // Helpers
     getWorkspaceUsers: () => User[];
@@ -153,6 +155,20 @@ export const useAuthStore = create<AuthState>()(
                 set((state) => ({
                     users: state.users.map((u) => (u.id === id ? { ...u, role } : u)),
                     user: state.user?.id === id ? { ...state.user!, role } : state.user,
+                }));
+            },
+
+            updateUser: (id, updates) => {
+                set((state) => ({
+                    users: state.users.map((u) => (u.id === id ? { ...u, ...updates } : u)),
+                    user: state.user?.id === id ? { ...state.user!, ...updates } : state.user,
+                }));
+            },
+
+            updateWorkspace: (id, updates) => {
+                set((state) => ({
+                    workspaces: state.workspaces.map((w) => (w.id === id ? { ...w, ...updates } : w)),
+                    workspace: state.workspace?.id === id ? { ...state.workspace!, ...updates } : state.workspace,
                 }));
             },
 

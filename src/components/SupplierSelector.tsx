@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useSupplierStore } from '../store/supplierStore';
 import { Plus, Check, Building2 } from 'lucide-react';
 

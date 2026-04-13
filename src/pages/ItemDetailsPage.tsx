@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useInventoryStore } from '../store/inventoryStore';
-import { ArrowLeft, Calendar, History, Save, Trash2, Box, Layers, Clock } from 'lucide-react';
+import { ArrowLeft, Calendar, History, Trash2, Box, Layers, Clock, Plus, Minus, TrendingUp, TrendingDown } from 'lucide-react';
 import { ImageUploader } from '../components/ImageUploader';
 import { SupplierSelector } from '../components/SupplierSelector';
 import { format } from 'date-fns';
@@ -13,7 +13,6 @@ export default function ItemDetailsPage() {
     const item = getItemById(id || '');
 
     const [activeTab, setActiveTab] = useState<'overview' | 'batch' | 'history'>('overview');
-    const [isEditing, setIsEditing] = useState(false);
 
     if (!item) {
         return (
@@ -40,6 +39,30 @@ export default function ItemDetailsPage() {
             deleteItem(item.id);
             navigate('/inventory');
         }
+    };
+
+    const [qtyDelta, setQtyDelta] = useState(0);
+    const [qtyInput, setQtyInput] = useState('');
+    const [qtyFeedback, setQtyFeedback] = useState<{ delta: number; direction: 'up' | 'down' } | null>(null);
+
+    const applyDelta = (delta: number) => {
+        if (delta === 0) return;
+        const newQty = Math.max(0, item.quantity + delta);
+        handleUpdate('quantity', newQty);
+        setQtyFeedback({ delta, direction: delta > 0 ? 'up' : 'down' });
+        setTimeout(() => setQtyFeedback(null), 1500);
+        setQtyDelta(0);
+    };
+
+    const applyInput = () => {
+        const val = parseInt(qtyInput, 10);
+        if (!isNaN(val) && val >= 0) {
+            const delta = val - item.quantity;
+            handleUpdate('quantity', val);
+            setQtyFeedback({ delta, direction: delta >= 0 ? 'up' : 'down' });
+            setTimeout(() => setQtyFeedback(null), 1500);
+        }
+        setQtyInput('');
     };
 
     return (
@@ -77,8 +100,8 @@ export default function ItemDetailsPage() {
                 <button
                     onClick={() => setActiveTab('overview')}
                     className={`px-6 py-3 font-medium text-sm transition-colors border-b-2 ${activeTab === 'overview'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                        ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
                 >
                     Overview
@@ -86,8 +109,8 @@ export default function ItemDetailsPage() {
                 <button
                     onClick={() => setActiveTab('batch')}
                     className={`px-6 py-3 font-medium text-sm transition-colors border-b-2 ${activeTab === 'batch'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                        ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
                 >
                     Batch & Expiry
@@ -95,8 +118,8 @@ export default function ItemDetailsPage() {
                 <button
                     onClick={() => setActiveTab('history')}
                     className={`px-6 py-3 font-medium text-sm transition-colors border-b-2 ${activeTab === 'history'
-                            ? 'border-blue-600 text-blue-600 dark:text-blue-400'
-                            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                        ? 'border-blue-600 text-blue-600 dark:text-blue-400'
+                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                         }`}
                 >
                     History
@@ -117,21 +140,83 @@ export default function ItemDetailsPage() {
 
                     <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700">
                         <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Stock Status</h3>
-                        <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center justify-between mb-3">
                             <span className="text-slate-600 dark:text-slate-400">Current Stock</span>
-                            <span className={`text-2xl font-bold ${item.quantity <= item.lowStockThreshold ? 'text-amber-600' : 'text-slate-900 dark:text-white'
-                                }`}>
-                                {item.quantity} <span className="text-sm font-normal text-slate-500">{item.unit}</span>
-                            </span>
+                            <div className="flex items-center gap-2">
+                                <span className={`text-2xl font-bold ${item.quantity <= item.lowStockThreshold ? 'text-amber-600' : 'text-slate-900 dark:text-white'}`}>
+                                    {item.quantity}
+                                </span>
+                                <span className="text-sm font-normal text-slate-500">{item.unit}</span>
+                                {/* Animated feedback badge */}
+                                {qtyFeedback && (
+                                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 animate-in fade-in duration-200 ${qtyFeedback.direction === 'up'
+                                        ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300'
+                                        : 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
+                                        }`}>
+                                        {qtyFeedback.direction === 'up' ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
+                                        {qtyFeedback.delta > 0 ? '+' : ''}{qtyFeedback.delta}
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                        <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 mb-1">
+                        <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mb-1">
                             <div
-                                className={`h-2.5 rounded-full ${item.quantity <= item.lowStockThreshold ? 'bg-amber-500' : 'bg-green-500'
-                                    }`}
-                                style={{ width: `${Math.min((item.quantity / (item.lowStockThreshold * 3)) * 100, 100)}%` }}
-                            ></div>
+                                className={`h-2 rounded-full transition-all duration-500 ${item.quantity <= item.lowStockThreshold ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                style={{ width: `${Math.min((item.quantity / Math.max(item.lowStockThreshold * 3, 1)) * 100, 100)}%` }}
+                            />
                         </div>
-                        <p className="text-xs text-slate-500 text-right">Low stock at {item.lowStockThreshold} {item.unit}</p>
+                        <p className="text-xs text-slate-500 text-right mb-5">Low stock at {item.lowStockThreshold} {item.unit}</p>
+
+                        {/* Quick adjust */}
+                        <div className="border-t border-slate-100 dark:border-slate-700 pt-4 space-y-3">
+                            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Quick Adjust</p>
+                            {/* ± Stepper */}
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setQtyDelta(d => d - 1)}
+                                    className="w-9 h-9 flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                >
+                                    <Minus size={16} />
+                                </button>
+                                <div className={`flex-1 text-center text-lg font-bold rounded-lg px-3 py-1 transition-colors ${qtyDelta > 0 ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20'
+                                    : qtyDelta < 0 ? 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20'
+                                        : 'text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900'
+                                    }`}>
+                                    {qtyDelta > 0 ? `+${qtyDelta}` : qtyDelta}
+                                </div>
+                                <button
+                                    onClick={() => setQtyDelta(d => d + 1)}
+                                    className="w-9 h-9 flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                >
+                                    <Plus size={16} />
+                                </button>
+                                <button
+                                    onClick={() => applyDelta(qtyDelta)}
+                                    disabled={qtyDelta === 0}
+                                    className="px-3 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg transition-colors"
+                                >
+                                    Apply
+                                </button>
+                            </div>
+                            {/* Set exact value */}
+                            <div className="flex gap-2">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={qtyInput}
+                                    onChange={(e) => setQtyInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && applyInput()}
+                                    placeholder={`Set to exact value…`}
+                                    className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                                />
+                                <button
+                                    onClick={applyInput}
+                                    className="px-3 py-2 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg text-sm font-semibold text-slate-700 dark:text-slate-300 transition-colors"
+                                >
+                                    Set
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -240,7 +325,7 @@ export default function ItemDetailsPage() {
                                         auditLogs.map((log) => (
                                             <div key={log.id} className="relative pl-6">
                                                 <div className={`absolute -left-[9px] top-0 w-4 h-4 rounded-full border-2 border-white dark:border-slate-800 ${log.action === 'created' ? 'bg-green-500' :
-                                                        log.action === 'deleted' ? 'bg-red-500' : 'bg-blue-500'
+                                                    log.action === 'deleted' ? 'bg-red-500' : 'bg-blue-500'
                                                     }`}></div>
 
                                                 <div className="flex items-center justify-between">

@@ -8,6 +8,7 @@ import SettingsPage from '../pages/SettingsPage';
 import InventoryPage from '../pages/InventoryPage';
 import ItemDetailsPage from '../pages/ItemDetailsPage';
 import MobileScannerPage from '../pages/MobileScannerPage';
+import PurchaseOrdersPage from '../pages/PurchaseOrdersPage';
 const TeamPage = React.lazy(() => import('../pages/TeamPage'));
 const ReportsPage = React.lazy(() => import('../pages/ReportsPage'));
 import SuppliersPage from '../pages/SuppliersPage';
@@ -29,31 +30,44 @@ const ProtectedLayout = () => {
     );
 };
 
-export function AppRoutes() {
+const LoadingScreen = () => (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+);
+
+export const AppRoutes = () => {
     return (
         <Routes>
-            {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
 
-            {/* Protected Dashboard Routes */}
             <Route element={<ProtectedLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/forecasting" element={<ForecastingPage />} />
-
-                {/* Placeholders for future modules */}
                 <Route path="/inventory" element={<InventoryPage />} />
                 <Route path="/inventory/:id" element={<ItemDetailsPage />} />
-                <Route path="/suppliers" element={<SuppliersPage />} />
-                <Route path="team" element={<TeamPage />} />
-                <Route path="reports" element={<ReportsPage />} />
                 <Route path="/scanner" element={<MobileScannerPage />} />
+                <Route path="/suppliers" element={<SuppliersPage />} />
+                <Route path="/purchase-orders" element={<PurchaseOrdersPage />} /> {/* Keep this route */}
+                <Route path="/team" element={
+                    <React.Suspense fallback={<LoadingScreen />}>
+                        <TeamPage />
+                    </React.Suspense>
+                } />
+                <Route path="/reports" element={
+                    <React.Suspense fallback={<LoadingScreen />}>
+                        <ReportsPage />
+                    </React.Suspense>
+                } />
+                <Route path="/forecasting" element={<ForecastingPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
             </Route>
 
-            {/* Fallback */}
+            {/* Support root path on deployed sites */}
+            <Route path="/index.html" element={<Navigate to="/" replace />} />
+            {/* Fallback for unmatched routes */}
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );
-}
+};

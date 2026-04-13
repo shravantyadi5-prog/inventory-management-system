@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, MoreVertical, Mail, Calendar, User as UserIcon } from 'lucide-react';
+import { Plus, Search, Trash2, Mail, Calendar, User as UserIcon } from 'lucide-react';
 import { useAuthStore, type UserRole } from '../store/authStore';
 import { AddUserModal } from '../components/AddUserModal';
 
@@ -38,7 +38,12 @@ export default function TeamPage() {
         <div className="space-y-6 animate-in fade-in duration-500">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Team Management</h1>
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Team Management</h1>
+                        <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                            {workspaceUsers.length} member{workspaceUsers.length !== 1 ? 's' : ''}
+                        </span>
+                    </div>
                     <p className="text-slate-600 dark:text-slate-400 mt-1">Manage users, roles, and access permissions.</p>
                 </div>
                 <button
@@ -115,10 +120,10 @@ export default function TeamPage() {
                                         {currentUser?.role === 'Admin' && user.id !== currentUser.id && (
                                             <button
                                                 onClick={() => handleDelete(user.id)}
-                                                className="text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors border border-transparent hover:border-red-200 dark:hover:border-red-800"
                                                 title="Remove User"
                                             >
-                                                <MoreVertical size={18} />
+                                                <Trash2 size={14} /> Remove
                                             </button>
                                         )}
                                     </td>

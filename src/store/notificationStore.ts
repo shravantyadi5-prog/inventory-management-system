@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type NotificationType = 'low_stock' | 'new_order' | 'team' | 'system';
+export type NotificationType = 'low_stock' | 'expiry' | 'new_order' | 'team' | 'system';
 
 export interface Notification {
     id: string;
@@ -10,55 +10,38 @@ export interface Notification {
     message: string;
     timestamp: string;
     read: boolean;
+    itemId?: string; // link back to inventory item, if applicable
 }
 
 interface NotificationState {
     notifications: Notification[];
+    addNotification: (n: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
     markAsRead: (id: string) => void;
     markAllAsRead: () => void;
     dismissNotification: (id: string) => void;
     clearAll: () => void;
+    // Called by inventory observers to upsert/remove auto-alerts
+    syncInventoryAlerts: (alerts: Array<Omit<Notification, 'timestamp' | 'read'>>) => void;
 }
-
-const DEFAULT_NOTIFICATIONS: Notification[] = [
-    {
-        id: 'notif_1',
-        type: 'low_stock',
-        title: 'Low Stock Alert',
-        message: 'Item "USB-C Cable 2m" is below the reorder threshold (3 remaining).',
-        timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(), // 15 min ago
-        read: false,
-    },
-    {
-        id: 'notif_2',
-        type: 'team',
-        title: 'New Team Member',
-        message: 'A new team member has been added to your workspace.',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60).toISOString(), // 1 hr ago
-        read: false,
-    },
-    {
-        id: 'notif_3',
-        type: 'system',
-        title: 'Forecast Updated',
-        message: 'AI forecasting has been recalculated based on the latest inventory data.',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(), // 3 hrs ago
-        read: true,
-    },
-    {
-        id: 'notif_4',
-        type: 'low_stock',
-        title: 'Low Stock Alert',
-        message: 'Item "Ethernet Cable Cat6" is critically low (1 remaining).',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), // 5 hrs ago
-        read: false,
-    },
-];
 
 export const useNotificationStore = create<NotificationState>()(
     persist(
         (set) => ({
-            notifications: DEFAULT_NOTIFICATIONS,
+            notifications: [],
+
+            addNotification: (n) => {
+                set((state) => ({
+                    notifications: [
+                        {
+                            ...n,
+                            id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                            timestamp: new Date().toISOString(),
+                            read: false,
+                        },
+                        ...state.notifications,
+                    ],
+                }));
+            },
 
             markAsRead: (id) => {
                 set((state) => ({
@@ -82,6 +65,33 @@ export const useNotificationStore = create<NotificationState>()(
 
             clearAll: () => {
                 set({ notifications: [] });
+            },
+
+            /**
+             * Upserts auto-generated inventory alerts.
+             * - If an alert with a matching id already exists, it is kept as-is (preserves read state).
+             * - Stale auto-alerts that no longer apply are removed.
+             * - Genuinely new alerts are prepended as unread.
+             */
+            syncInventoryAlerts: (alerts) => {
+                set((state) => {
+                    const autoIds = new Set(alerts.map((a) => a.id));
+                    // Remove stale auto-alerts (low_stock / expiry) not in the new set
+                    const manual = state.notifications.filter(
+                        (n) => (n.type !== 'low_stock' && n.type !== 'expiry') || autoIds.has(n.id)
+                    );
+                    const existingIds = new Set(manual.map((n) => n.id));
+
+                    const newAlerts: Notification[] = alerts
+                        .filter((a) => !existingIds.has(a.id))
+                        .map((a) => ({
+                            ...a,
+                            timestamp: new Date().toISOString(),
+                            read: false,
+                        }));
+
+                    return { notifications: [...newAlerts, ...manual] };
+                });
             },
         }),
         { name: 'stockflow-notifications' }
